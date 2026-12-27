@@ -5,10 +5,20 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
-// Bump ONLY this when you release (tag the GitHub release with the same number)
-val appVersionName = "1.0.0"
+// Version is sourced from the repository-root metadata.json.
+val metadata = groovy.json.JsonSlurper().parse(file("../metadata.json")) as Map<*, *>
+val appVersionName = metadata["version"] as String
+require(Regex("^\\d+\\.\\d+\\.\\d+$").matches(appVersionName)) { "metadata.json version must use MAJOR.MINOR.PATCH" }
 
 android {
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("RELEASE_KEYSTORE_PATH") ?: "missing-release.keystore")
+            storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
+        }
+    }
     namespace = "com.mux.calendar"
     compileSdk = 34
     defaultConfig {
@@ -37,6 +47,7 @@ android {
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release") } }
 }
 
 dependencies {
